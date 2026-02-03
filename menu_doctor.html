@@ -1,0 +1,63 @@
+<!-- メニュー画面（医師） -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>メニュー - 医師 - 医療連携システム</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="menu_doctor.html"><i class="bi bi-heart-pulse me-2"></i>医療連携システム</a>
+      <span class="navbar-text ms-auto text-white"><i class="bi bi-person-badge me-1"></i>医師</span>
+      <a class="btn btn-outline-light btn-sm ms-2" href="login.html"><i class="bi bi-box-arrow-right me-1"></i>ログアウト</a>
+    </div>
+  </nav>
+  <div class="container-fluid mt-4">
+    <p class="text-muted small mb-2">担当利用者の状態は利用者名簿・報告書で確認。月初は指示書更新対象から指示書を更新。</p>
+    <h1 class="h4 mb-4"><i class="bi bi-list-ul text-primary me-2"></i>メニュー（医師）</h1>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <div class="card shadow-sm h-100 border-primary">
+          <div class="card-header bg-primary bg-opacity-10"><i class="bi bi-people me-2"></i>担当利用者</div>
+          <div class="list-group list-group-flush">
+            <a href="user_directory.html" class="list-group-item list-group-item-action"><i class="bi bi-people-fill me-2 text-primary"></i>利用者名簿</a>
+            <a href="report_view.html" class="list-group-item list-group-item-action"><i class="bi bi-file-text me-2 text-primary"></i>報告書閲覧</a>
+            <a href="nursing_record_input.html" class="list-group-item list-group-item-action"><i class="bi bi-clipboard-pulse me-2 text-primary"></i>看護記録閲覧</a>
+            <a href="nursing_record_24h.html" class="list-group-item list-group-item-action"><i class="bi bi-journal-text me-2 text-primary"></i>24時間連絡記録</a>
+            <a href="progress_status.html" class="list-group-item list-group-item-action"><i class="bi bi-graph-up me-2 text-primary"></i>進捗状況</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+          <div class="card-header bg-light"><i class="bi bi-calendar-week me-2"></i>スケジュール・指示書</div>
+          <div class="list-group list-group-flush">
+            <a href="doctor_schedule.html" class="list-group-item list-group-item-action"><i class="bi bi-calendar-week me-2 text-primary"></i>医師スケジュール</a>
+            <a href="meeting_date_register.html" class="list-group-item list-group-item-action"><i class="bi bi-calendar-event me-2 text-primary"></i>面談日</a>
+            <a href="visit_date_adjust.html" class="list-group-item list-group-item-action"><i class="bi bi-calendar-day me-2 text-primary"></i>訪問日</a>
+            <a href="instruction_period_register.html" class="list-group-item list-group-item-action"><i class="bi bi-calendar-range me-2 text-primary"></i>指示書期間</a>
+            <a href="instruction_update_list.html" class="list-group-item list-group-item-action"><i class="bi bi-arrow-repeat me-2 text-primary"></i>指示書更新対象</a>
+            <a href="instruction_edit.html" class="list-group-item list-group-item-action"><i class="bi bi-file-medical me-2 text-primary"></i>指示書編集</a>
+            <a href="meeting_record_input.html" class="list-group-item list-group-item-action"><i class="bi bi-journal-text me-2 text-primary"></i>面談記録</a>
+            <a href="meeting_minutes_edit.html" class="list-group-item list-group-item-action"><i class="bi bi-journal-richtext me-2 text-primary"></i>議事録</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card shadow-sm h-100">
+          <div class="card-header bg-light"><i class="bi bi-receipt me-2"></i>月末・請求</div>
+          <div class="list-group list-group-flush">
+            <a href="monthly_close.html" class="list-group-item list-group-item-action"><i class="bi bi-lock-fill me-2 text-primary"></i>月次確定</a>
+            <a href="invoice_create.html" class="list-group-item list-group-item-action"><i class="bi bi-receipt me-2 text-primary"></i>請求書</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

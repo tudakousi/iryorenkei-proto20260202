@@ -1,0 +1,387 @@
+<!-- 医療連携看護報告書を作成・編集する画面（縦長1枚・グラフ連動・実施意見書ひな形） -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>医療連携看護報告書 - 医療連携システム</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .report-sheet { max-width: 1200px; margin: 0 auto; background: #f8f9fa; padding: 1.5rem 2rem; }
+    .report-title { font-size: 1.25rem; font-weight: 700; text-align: center; margin-bottom: 1rem; }
+    .report-header-grid { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; align-items: center; margin-bottom: 1rem; }
+    .report-header-grid label { margin: 0; }
+    .report-graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    @media (max-width: 768px) { .report-graphs { grid-template-columns: 1fr; } }
+    .report-graph-box { background: #fff; border: 1px solid #dee2e6; border-radius: 0.25rem; padding: 0.75rem; }
+    .report-graph-canvas-wrap { height: 180px; position: relative; width: 100%; overflow: hidden; }
+    .report-graph-canvas-wrap canvas { display: block; width: 100% !important; height: 180px !important; }
+    .report-graph-title { font-weight: 600; color: #8b6914; margin-bottom: 0.25rem; }
+    .report-graph-sub { font-size: 0.75rem; color: #6c757d; margin-bottom: 0.5rem; }
+    .report-table-wrap { overflow-x: auto; max-width: 100%; }
+    .report-table { font-size: 0.9rem; width: 100%; max-width: 100%; table-layout: fixed; }
+    .report-table thead th { background: #fff3cd !important; white-space: nowrap; padding: 0.5rem 0.4rem; }
+    .report-table tbody td { padding: 0.4rem; vertical-align: middle; }
+    .report-table tbody tr:nth-child(odd) { background: #e7f1ff; }
+    .report-table tbody tr:nth-child(even) { background: #fff8e1; }
+    .report-table .row-avg { background: #fff3cd !important; font-weight: 600; }
+    .report-table .col-date { width: 6.5rem; }
+    .report-table .col-num { width: 3.8rem; }
+    .report-table .col-time { width: 5rem; }
+    .report-table .col-sleep-q { width: 5.5rem; }
+    .report-table .col-remark { width: 7rem; }
+    .report-table td .form-control { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .report-table tbody td:nth-child(5) .form-control { width: 100%; box-sizing: border-box; }
+    /* 数値の上下矢印（スピナー）を非表示にして横幅を節約 */
+    .report-table input[type="number"]::-webkit-outer-spin-button,
+    .report-table input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .report-table input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+    .report-opinion-box { border: 2px solid #212529; padding: 1rem; min-height: 140px; background: #fff; }
+    .report-closing { font-size: 0.95rem; }
+    .report-footer { margin-top: 2rem; text-align: right; font-size: 0.9rem; color: #495057; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#" id="menuLink"><i class="bi bi-heart-pulse me-2"></i>医療連携システム</a>
+      <span class="navbar-text ms-auto text-white" id="navbarRole"></span>
+      <a class="btn btn-outline-light btn-sm ms-2" href="login.html"><i class="bi bi-box-arrow-right me-1"></i>ログアウト</a>
+    </div>
+  </nav>
+  <div class="container-fluid mt-3">
+    <div class="row">
+      <div class="col-md-2 border-end bg-light d-none d-md-block">
+        <div class="list-group list-group-flush border-0" id="sidebarMenu"></div>
+      </div>
+      <div class="col-md-10">
+        <div class="report-sheet">
+          <!-- タイトル -->
+          <h1 class="report-title">医療連携看護報告書</h1>
+
+          <!-- ヘッダー情報 -->
+          <div class="report-header-grid">
+            <label>令和</label>
+            <div class="d-flex align-items-center gap-2">
+              <input type="number" class="form-control form-control-sm" style="width:4rem;" id="reiwaY" value="7" min="1" max="99">
+              <span>年</span>
+              <input type="number" class="form-control form-control-sm" style="width:3.5rem;" id="reiwaM" value="1" min="1" max="12">
+              <span>月分</span>
+            </div>
+            <label>事業所名</label>
+            <input type="text" class="form-control form-control-sm" id="officeName" placeholder="事業所名">
+            <label>氏名</label>
+            <input type="text" class="form-control form-control-sm" id="userName" placeholder="利用者氏名">
+          </div>
+
+          <!-- グラフエリア（バイタル入力で反映） -->
+          <div class="report-graphs">
+            <div class="report-graph-box">
+              <div class="report-graph-title">血圧・心拍数データ</div>
+              <div class="report-graph-sub">（血圧は多くの要因によって変化する可能性があります。）</div>
+              <div class="report-graph-canvas-wrap"><canvas id="chartBpPulse"></canvas></div>
+              <div class="small text-center text-muted mt-1">青:最高血圧 オレンジ:最低血圧 緑:心拍数</div>
+            </div>
+            <div class="report-graph-box">
+              <div class="report-graph-title">睡眠時間・体温データ</div>
+              <div class="report-graph-sub"></div>
+              <div class="report-graph-canvas-wrap"><canvas id="chartSleepTemp"></canvas></div>
+              <div class="small text-center text-muted mt-1">青:睡眠時間(h) 緑:体温(℃)</div>
+            </div>
+          </div>
+
+          <!-- バイタル入力表（横スクロールしない幅に調整） -->
+          <div class="report-table-wrap">
+            <table class="table table-bordered table-sm report-table" id="vitalTable">
+              <colgroup>
+                <col class="col-date">
+                <col class="col-num"><col class="col-num"><col class="col-num">
+                <col class="col-remark">
+                <col class="col-time"><col class="col-time">
+                <col class="col-num"><col class="col-num">
+                <col class="col-sleep-q">
+                <col class="col-num">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>日付</th>
+                  <th>最高血圧</th>
+                  <th>最低血圧</th>
+                  <th>心拍数</th>
+                  <th class="col-remark">備考</th>
+                  <th>就寝</th>
+                  <th>起床</th>
+                  <th>睡眠時間</th>
+                  <th>SpO2</th>
+                  <th>睡眠の質</th>
+                  <th>体温</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" placeholder="—" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" placeholder="—" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" placeholder="—" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1" placeholder="—"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="就寝・起床から自動" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" placeholder="—" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" placeholder="—" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr><td><input type="date" class="form-control form-control-sm form-control-plaintext border-bottom border-0 bg-transparent p-0" data-vital="date"></td><td><input type="number" class="form-control form-control-sm" data-vital="maxBp" min="50" max="250" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="minBp" min="30" max="180" maxlength="3"></td><td><input type="number" class="form-control form-control-sm" data-vital="pulse" min="30" max="250" maxlength="3"></td><td><input type="text" class="form-control form-control-sm" data-vital="note1"></td><td><input type="time" class="form-control form-control-sm" data-vital="bed"></td><td><input type="time" class="form-control form-control-sm" data-vital="wake"></td><td><input type="text" class="form-control form-control-sm" data-vital="sleepH" placeholder="—" readonly title="就寝・起床時刻から自動計算"></td><td><input type="number" class="form-control form-control-sm" data-vital="spo2" min="0" max="100" maxlength="3"></td><td><select class="form-select form-select-sm" data-vital="sleepQ"><option value="">—</option><option value="良い">良い</option><option value="普通">普通</option><option value="悪い">悪い</option></select></td><td><input type="number" class="form-control form-control-sm" step="0.1" data-vital="temp" min="35" max="42"></td></tr>
+                <tr class="row-avg">
+                  <td>平均</td>
+                  <td id="avgMaxBp">—</td>
+                  <td id="avgMinBp">—</td>
+                  <td id="avgPulse">—</td>
+                  <td></td>
+                  <td></td>
+                  <td></td>
+                  <td id="avgSleepH">—</td>
+                  <td id="avgSpo2">—</td>
+                  <td></td>
+                  <td id="avgTemp">—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p class="small text-muted mt-2">※上記の計数データ等は、日々の問診により得た情報を集約したものです。利用者様の体調管理や、事業所様の支援にご活用ください。</p>
+
+          <!-- 医療連携看護実施意見書（ひな形から呼び出して修正） -->
+          <div class="mt-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+              <strong>＜医療連携看護実施意見書＞</strong>
+              <div class="d-flex align-items-center gap-2">
+                <label class="mb-0 small">ひな形を選ぶ:</label>
+                <select class="form-select form-select-sm" id="opinionTemplate" style="width:auto; min-width:180px;">
+                  <option value="">— 選択 —</option>
+                  <option value="stable">安定（バイタル・睡眠良好）</option>
+                  <option value="sleep_care">睡眠に配慮</option>
+                  <option value="vital_attention">バイタル要観察</option>
+                  <option value="custom">その他・手動入力</option>
+                </select>
+                <a href="#" class="btn btn-outline-secondary btn-sm" title="ひな形マスタの管理（将来実装）"><i class="bi bi-journal-plus"></i> ひな形管理</a>
+              </div>
+            </div>
+            <div class="report-opinion-box">
+              <textarea class="form-control border-0 p-0 bg-transparent" id="opinionText" rows="6" placeholder="ひな形を選ぶか、グラフ・バイタルの結果に応じて文言を編集してください。">バイタルサインは概ね安定している。睡眠時間は確保されており、規則正しい生活が送れている。
+日中の活動量や食欲にも問題は見られない。
+引き続き生活リズムの維持を支援するとともに、体調変化に留意しながら体調管理を行う。</textarea>
+            </div>
+            <p class="report-closing mt-2 mb-0">以上、医療連携看護を実施致しましたので、報告致します。</p>
+          </div>
+
+          <!-- フッター -->
+          <div class="report-footer">
+            <div>訪問看護ステーション○○</div>
+            <div>住所:○○</div>
+            <div>TEL: 00</div>
+          </div>
+
+          <div class="mt-4 d-flex gap-2">
+            <button type="button" class="btn btn-primary" id="btnSave">保存</button>
+            <button type="button" class="btn btn-outline-secondary" id="btnLoadSample">入力例を反映</button>
+            <a href="report_view.html" class="btn btn-outline-secondary">報告書一覧</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="common.js"></script>
+  <script>
+    renderCommonLayout();
+
+    (function() {
+      var vitalTable = document.getElementById('vitalTable');
+      var tbody = vitalTable.querySelector('tbody');
+      var dataRows = tbody.querySelectorAll('tr:not(.row-avg)');
+
+      // ひな形テキスト（「以上、医療連携看護を…」は枠外に固定表示のため含めない）
+      var opinionTemplates = {
+        stable: 'バイタルサインは概ね安定している。睡眠時間は確保されており、規則正しい生活が送れている。\n日中の活動量や食欲にも問題は見られない。\n引き続き生活リズムの維持を支援するとともに、体調変化に留意しながら体調管理を行う。',
+        sleep_care: 'バイタルサインはおおむね安定している。睡眠の質や就寝・起床時間にばらつきがあるため、生活リズムの見直しを支援する。\n日中の活動と休息のバランスに留意し、体調変化があれば速やかに対応する。',
+        vital_attention: '血圧・心拍数に変動が見られる。医師の指示に基づき観察を継続し、異常時は連絡する。\n睡眠・食事の状況も合わせて把握し、生活面の支援を行う。',
+        custom: ''
+      };
+
+      document.getElementById('opinionTemplate').addEventListener('change', function() {
+        var v = this.value;
+        var ta = document.getElementById('opinionText');
+        if (v && opinionTemplates[v]) ta.value = opinionTemplates[v];
+      });
+
+      function parseSleepH(str) {
+        if (!str || !str.trim()) return null;
+        var m = String(str).match(/^(\d+):?(\d*)$/);
+        if (m) return parseInt(m[1], 10) + (parseInt(m[2] || 0, 10) / 60);
+        return null;
+      }
+      /** 就寝・起床時刻から睡眠時間を計算（就寝〜翌朝起床を想定） */
+      function calcSleepFromBedWake(bedStr, wakeStr) {
+        if (!bedStr || !wakeStr) return '';
+        var bedPart = bedStr.split(':'), wakePart = wakeStr.split(':');
+        var bedMin = parseInt(bedPart[0], 10) * 60 + parseInt(bedPart[1] || 0, 10);
+        var wakeMin = parseInt(wakePart[0], 10) * 60 + parseInt(wakePart[1] || 0, 10);
+        if (wakeMin <= bedMin) wakeMin += 24 * 60;
+        var totalMin = wakeMin - bedMin;
+        var h = Math.floor(totalMin / 60), m = totalMin % 60;
+        return h + ':' + (m < 10 ? '0' : '') + m;
+      }
+      function updateSleepHForAllRows() {
+        dataRows.forEach(function(tr) {
+          var bed = tr.querySelector('[data-vital="bed"]').value;
+          var wake = tr.querySelector('[data-vital="wake"]').value;
+          tr.querySelector('[data-vital="sleepH"]').value = calcSleepFromBedWake(bed, wake);
+        });
+      }
+      function collectVitalData() {
+        var out = { labels: [], maxBp: [], minBp: [], pulse: [], sleepH: [], temp: [] };
+        dataRows.forEach(function(tr) {
+          var date = tr.querySelector('[data-vital="date"]').value;
+          var maxBp = tr.querySelector('[data-vital="maxBp"]').value;
+          var minBp = tr.querySelector('[data-vital="minBp"]').value;
+          var pulse = tr.querySelector('[data-vital="pulse"]').value;
+          var sleepH = tr.querySelector('[data-vital="sleepH"]').value;
+          var temp = tr.querySelector('[data-vital="temp"]').value;
+          if (date) out.labels.push(date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3'));
+          out.maxBp.push(maxBp ? parseInt(maxBp, 10) : null);
+          out.minBp.push(minBp ? parseInt(minBp, 10) : null);
+          out.pulse.push(pulse ? parseInt(pulse, 10) : null);
+          out.sleepH.push(parseSleepH(sleepH));
+          out.temp.push(temp ? parseFloat(temp) : null);
+        });
+        return out;
+      }
+      function updateAverages() {
+        var d = collectVitalData();
+        var n = 0, sumMax = 0, sumMin = 0, sumPulse = 0, spo2Cnt = 0, sumSpo2 = 0, sumTemp = 0, tempCnt = 0, sumSleepM = 0, sleepCnt = 0;
+        dataRows.forEach(function(tr, i) {
+          var maxBp = d.maxBp[i], minBp = d.minBp[i], pulse = d.pulse[i], spo2 = tr.querySelector('[data-vital="spo2"]').value, temp = d.temp[i], sh = d.sleepH[i];
+          if (maxBp != null) { n++; sumMax += maxBp; }
+          if (minBp != null) sumMin += minBp;
+          if (pulse != null) sumPulse += pulse;
+          if (spo2 !== '') { spo2Cnt++; sumSpo2 += parseInt(spo2, 10); }
+          if (temp != null) { tempCnt++; sumTemp += temp; }
+          if (sh != null) { sumSleepM += sh * 60; sleepCnt++; }
+        });
+        document.getElementById('avgMaxBp').textContent = n ? Math.round(sumMax / n) : '—';
+        document.getElementById('avgMinBp').textContent = n ? Math.round(sumMin / n) : '—';
+        document.getElementById('avgPulse').textContent = n ? Math.round(sumPulse / n) : '—';
+        document.getElementById('avgSpo2').textContent = spo2Cnt ? Math.round(sumSpo2 / spo2Cnt) + '%' : '—';
+        document.getElementById('avgTemp').textContent = tempCnt ? (sumTemp / tempCnt).toFixed(1) + '℃' : '—';
+        if (sleepCnt) {
+          var m = Math.floor(sumSleepM / sleepCnt / 60), s = Math.round((sumSleepM / sleepCnt / 60 - m) * 60);
+          document.getElementById('avgSleepH').textContent = m + ':' + (s < 10 ? '0' : '') + s;
+        } else document.getElementById('avgSleepH').textContent = '—';
+      }
+      function updateCharts() {
+        var d = collectVitalData();
+        if (chartBpPulse) {
+          chartBpPulse.data.labels = d.labels;
+          chartBpPulse.data.datasets[0].data = d.maxBp;
+          chartBpPulse.data.datasets[1].data = d.minBp;
+          chartBpPulse.data.datasets[2].data = d.pulse;
+          chartBpPulse.update('none', { resize: false });
+        }
+        if (chartSleepTemp) {
+          chartSleepTemp.data.labels = d.labels;
+          chartSleepTemp.data.datasets[0].data = d.sleepH;
+          chartSleepTemp.data.datasets[1].data = d.temp;
+          chartSleepTemp.update('none', { resize: false });
+        }
+      }
+      function onVitalChange() {
+        updateSleepHForAllRows();
+        updateAverages();
+        updateCharts();
+      }
+      vitalTable.addEventListener('input', onVitalChange);
+      vitalTable.addEventListener('change', onVitalChange);
+
+      var chartBpPulse = null, chartSleepTemp = null;
+      function initCharts() {
+        var d = collectVitalData();
+        chartBpPulse = new Chart(document.getElementById('chartBpPulse'), {
+          type: 'line',
+          data: {
+            labels: d.labels,
+            datasets: [
+              { label: '最高血圧', data: d.maxBp, borderColor: '#0d6efd', tension: 0.2, fill: false },
+              { label: '最低血圧', data: d.minBp, borderColor: '#fd7e14', tension: 0.2, fill: false },
+              { label: '心拍数', data: d.pulse, borderColor: '#198754', tension: 0.2, fill: false, yAxisID: 'y1' }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { min: 0, max: 200, title: { display: true, text: '血圧' } },
+              y1: { position: 'right', min: 0, max: 150, title: { display: true, text: '心拍' } }
+            }
+          }
+        });
+        chartSleepTemp = new Chart(document.getElementById('chartSleepTemp'), {
+          type: 'line',
+          data: {
+            labels: d.labels,
+            datasets: [
+              { label: '睡眠時間(h)', data: d.sleepH, borderColor: '#0d6efd', tension: 0.2, fill: false, yAxisID: 'y' },
+              { label: '体温(℃)', data: d.temp, borderColor: '#198754', tension: 0.2, fill: false, yAxisID: 'y1' }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { position: 'left', min: 0, max: 14, title: { display: true, text: '睡眠(h)' } },
+              y1: { position: 'right', min: 35, max: 40, title: { display: true, text: '体温(℃)' } }
+            }
+          }
+        });
+      }
+      initCharts();
+      updateSleepHForAllRows();
+      updateAverages();
+
+      document.getElementById('btnLoadSample').addEventListener('click', function() {
+        var sample = [
+          { date: '2025-11-04', maxBp: 109, minBp: 73, pulse: 98, bed: '22:30', wake: '05:40', sleepH: '7:10', spo2: 100, sleepQ: '良い', temp: 36.3 },
+          { date: '2025-11-06', maxBp: 96, minBp: 53, pulse: 81, bed: '23:00', wake: '07:00', sleepH: '8:00', spo2: 98, sleepQ: '良い', temp: 36.4 },
+          { date: '2025-11-08', maxBp: 112, minBp: 72, pulse: 85, bed: '22:00', wake: '06:30', sleepH: '8:30', spo2: 99, sleepQ: '良い', temp: 36.3 },
+          { date: '2025-11-10', maxBp: 105, minBp: 68, pulse: 88, bed: '23:30', wake: '06:00', sleepH: '6:30', spo2: 98, sleepQ: '普通', temp: 36.5 },
+          { date: '2025-11-12', maxBp: 108, minBp: 70, pulse: 90, bed: '22:30', wake: '06:00', sleepH: '7:30', spo2: 100, sleepQ: '良い', temp: 36.3 },
+          { date: '2025-11-15', maxBp: 110, minBp: 71, pulse: 92, bed: '23:00', wake: '07:00', sleepH: '8:00', spo2: 99, sleepQ: '良い', temp: 36.4 },
+          { date: '2025-11-18', maxBp: 104, minBp: 66, pulse: 86, bed: '22:00', wake: '06:00', sleepH: '8:00', spo2: 98, sleepQ: '良い', temp: 36.3 },
+          { date: '2025-11-22', maxBp: 107, minBp: 69, pulse: 89, bed: '22:30', wake: '06:30', sleepH: '8:00', spo2: 99, sleepQ: '良い', temp: 36.4 },
+          { date: '2025-11-28', maxBp: 106, minBp: 68, pulse: 87, bed: '23:00', wake: '06:00', sleepH: '7:00', spo2: 100, sleepQ: '良い', temp: 36.3 }
+        ];
+        sample.forEach(function(row, i) {
+          var tr = dataRows[i];
+          if (!tr) return;
+          tr.querySelector('[data-vital="date"]').value = row.date;
+          tr.querySelector('[data-vital="maxBp"]').value = row.maxBp;
+          tr.querySelector('[data-vital="minBp"]').value = row.minBp;
+          tr.querySelector('[data-vital="pulse"]').value = row.pulse;
+          tr.querySelector('[data-vital="bed"]').value = row.bed;
+          tr.querySelector('[data-vital="wake"]').value = row.wake;
+          tr.querySelector('[data-vital="sleepH"]').value = row.sleepH;
+          tr.querySelector('[data-vital="spo2"]').value = row.spo2;
+          tr.querySelector('[data-vital="sleepQ"]').value = row.sleepQ;
+          tr.querySelector('[data-vital="temp"]').value = row.temp;
+        });
+        updateAverages();
+        updateCharts();
+      });
+
+      document.getElementById('btnSave').addEventListener('click', function() {
+        alert('保存しました（ダミー）');
+      });
+    })();
+  </script>
+</body>
+</html>

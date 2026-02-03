@@ -1,0 +1,234 @@
+<!-- 算定表を作成・編集（入力）する画面 -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d6efd">
+  <title>算定表編集 - 医療連携システム</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    .billing-legend { font-size: 0.9rem; }
+    .billing-legend .dot { width: 1rem; height: 1rem; display: inline-block; border: 1px solid #ccc; vertical-align: middle; }
+    .billing-legend .dot-yellow { background: #ffc107; }
+    .billing-legend .dot-blue { background: #0d6efd; }
+    .billing-legend .dot-red { background: #dc3545; }
+    .day-block { max-width: 320px; margin: 0 auto 1.5rem; }
+    .day-block .table td { vertical-align: middle; }
+    .point-cell { min-width: 6rem; }
+    /* 閉じているときのセレクト色 */
+    .point-cell select.point-400 { background-color: #fff3cd; color: #856404; font-weight: 600; }
+    .point-cell select.point-500 { background-color: #cfe2ff; color: #084298; font-weight: 600; }
+    .point-cell select.point-800 { background-color: #f8d7da; color: #842029; font-weight: 600; }
+    /* ドロップダウンを開いたときの選択肢の色 */
+    .point-cell option.opt-400 { background-color: #fff3cd; color: #856404; }
+    .point-cell option.opt-500 { background-color: #cfe2ff; color: #084298; }
+    .point-cell option.opt-800 { background-color: #f8d7da; color: #842029; }
+    .billing-sep td { background: #e9ecef !important; text-align: center; font-size: 0.75rem; color: #6c757d; padding: 0.25rem; }
+    .name-input { min-height: 2.5rem; }
+    /* スマホでタップしやすい入力欄 */
+    @media (max-width: 767px) {
+      .day-block .form-control { min-height: 2.75rem; font-size: 1rem; }
+      .day-block .form-select { min-height: 2.75rem; font-size: 1rem; }
+    }
+    @media (min-width: 768px) {
+      .days-row { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: flex-start; }
+      .day-block { flex: 1 1 300px; max-width: 340px; margin: 0 0 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#" id="menuLink"><i class="bi bi-heart-pulse me-2"></i>医療連携システム</a>
+      <span class="navbar-text ms-auto text-white" id="navbarRole"></span>
+      <a class="btn btn-outline-light btn-sm ms-2" href="login.html"><i class="bi bi-box-arrow-right me-1"></i>ログアウト</a>
+    </div>
+  </nav>
+  <div class="container-fluid mt-3">
+    <div class="row">
+      <div class="col-md-2 border-end bg-light d-none d-md-block">
+        <div class="list-group list-group-flush border-0" id="sidebarMenu"></div>
+      </div>
+      <div class="col-md-10">
+        <h1 class="h4 mb-3"><i class="bi bi-table text-primary me-2"></i>算定表を作成・編集（入力）する</h1>
+        <p class="text-muted small mb-2">塗りつぶし 黄:400点 青:500点 赤:800点。右側の欄（画像のA〜Pに相当）は<strong>名前・施設名の自由記述</strong>です。スマホでは「表示する日」で日付を選んで1日ずつ入力できます。</p>
+        <ul class="nav nav-tabs mb-3" id="billingTabs" role="tablist">
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#calendar" type="button">算定入力</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link" data-bs-toggle="tab" data-bs-target="#compare" type="button">看護記録との照合</button>
+          </li>
+        </ul>
+        <div class="tab-content" id="billingTabContent">
+          <div class="tab-pane fade show active" id="calendar" role="tabpanel">
+            <div class="billing-legend mb-3 p-2 bg-light rounded">
+              <span class="dot dot-yellow me-1"></span>黄:400点
+              <span class="dot dot-blue ms-3 me-1"></span>青:500点
+              <span class="dot dot-red ms-3 me-1"></span>赤:800点
+            </div>
+            <div class="mb-3 row g-2">
+              <div class="col-auto">
+                <label class="form-label small mb-0">対象月</label>
+                <input type="month" class="form-control form-control-sm" value="2025-12">
+              </div>
+              <div class="col-auto d-md-none">
+                <label class="form-label small mb-0">表示する日</label>
+                <select class="form-select form-select-sm" id="daySelect">
+                  <option value="1">12月1日</option>
+                  <option value="2">12月2日</option>
+                  <option value="3">12月3日</option>
+                  <option value="4">12月4日</option>
+                  <option value="5">12月5日</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 日ごとのブロック（スマホでは1日ずつ表示、PCでは横並び） -->
+            <div class="days-row" id="daysRow">
+              <!-- 12月1日 -->
+              <div class="day-block day-card" data-day="1">
+                <div class="fw-bold mb-2">12月1日</div>
+                <table class="table table-bordered table-sm">
+                  <thead class="table-light">
+                    <tr><th style="width:2.5rem;">№</th><th class="point-cell">点</th><th>名前・施設名（自由記述）</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>1</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm name-input" placeholder="名前・施設名"></td></tr>
+                    <tr><td>2</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>3</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>4</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>5</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>6</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>7</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>8</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr class="billing-sep"><td colspan="3"></td></tr>
+                    <tr><td>1</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>2</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>3</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>4</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>5</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>6</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>7</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>8</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <!-- 12月2日 -->
+              <div class="day-block day-card" data-day="2">
+                <div class="fw-bold mb-2">12月2日</div>
+                <table class="table table-bordered table-sm">
+                  <thead class="table-light">
+                    <tr><th style="width:2.5rem;">№</th><th class="point-cell">点</th><th>名前・施設名（自由記述）</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>1</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>2</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>3</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>4</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>5</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>6</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>7</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>8</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr class="billing-sep"><td colspan="3"></td></tr>
+                    <tr><td>1</td><td class="point-cell"><select class="form-select form-select-sm point-500" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500" selected>青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>2</td><td class="point-cell"><select class="form-select form-select-sm point-500" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500" selected>青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>3</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>4</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>5</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>6</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>7</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>8</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <!-- 12月3日 -->
+              <div class="day-block day-card" data-day="3">
+                <div class="fw-bold mb-2">12月3日</div>
+                <table class="table table-bordered table-sm">
+                  <thead class="table-light">
+                    <tr><th style="width:2.5rem;">№</th><th class="point-cell">点</th><th>名前・施設名（自由記述）</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>1</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>2</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>3</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>4</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>5</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>6</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>7</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>8</td><td class="point-cell"><select class="form-select form-select-sm point-400" data-point-select><option value="">—</option><option value="400" class="opt-400" selected>黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr class="billing-sep"><td colspan="3"></td></tr>
+                    <tr><td>1</td><td class="point-cell"><select class="form-select form-select-sm point-800" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800" selected>赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>2</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>3</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>4</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>5</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>6</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>7</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                    <tr><td>8</td><td class="point-cell"><select class="form-select form-select-sm" data-point-select><option value="">—</option><option value="400" class="opt-400">黄 400</option><option value="500" class="opt-500">青 500</option><option value="800" class="opt-800">赤 800</option></select></td><td><input type="text" class="form-control form-control-sm" placeholder="名前・施設名"></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="form-check mb-2 mt-3">
+              <input type="checkbox" class="form-check-input" id="inputDone">
+              <label class="form-check-label" for="inputDone">看護側入力完了（完了フラグ＝加算対象とする）</label>
+            </div>
+            <div class="alert alert-info py-2 small mb-2">
+              <i class="bi bi-info-circle me-1"></i>看護師1人あたり加算8名まで。名前・施設名は自由記述です。<span class="d-md-none">スマホからでもそのまま入力できます。</span>
+            </div>
+            <button type="button" class="btn btn-primary">保存</button>
+            <a href="vital_check_list.html" class="btn btn-outline-secondary ms-2">バイタル一覧</a>
+          </div>
+          <div class="tab-pane fade" id="compare" role="tabpanel">
+            <p class="text-muted small">算定ありだが記録なし／記録ありだが算定なし などの差分をチェックします。</p>
+            <table class="table table-bordered table-sm">
+              <thead class="table-light">
+                <tr><th>利用者</th><th>日付</th><th>照合結果</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>山田 太郎</td><td>2025/12/01</td><td class="text-success">一致</td></tr>
+                <tr><td>山田 太郎</td><td>2025/12/02</td><td class="text-success">一致</td></tr>
+                <tr><td>佐藤 花子</td><td>2025/12/03</td><td class="text-warning">記録未入力</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="common.js"></script>
+  <script>
+    renderCommonLayout();
+    (function() {
+      var daySelect = document.getElementById('daySelect');
+      var dayCards = document.querySelectorAll('.day-card');
+      if (!daySelect || !dayCards.length) return;
+      function showDay(num) {
+        dayCards.forEach(function(card) {
+          card.style.display = card.dataset.day === String(num) ? 'block' : 'none';
+        });
+      }
+      daySelect.addEventListener('change', function() { showDay(daySelect.value); });
+      showDay(daySelect.value);
+    })();
+    // 点セレクト変更時に色クラスを更新（黄400 / 青500 / 赤800）
+    document.querySelectorAll('[data-point-select]').forEach(function(sel) {
+      function updatePointClass() {
+        var v = sel.value;
+        sel.classList.remove('point-400', 'point-500', 'point-800');
+        if (v === '400') sel.classList.add('point-400');
+        else if (v === '500') sel.classList.add('point-500');
+        else if (v === '800') sel.classList.add('point-800');
+      }
+      sel.addEventListener('change', updatePointClass);
+      updatePointClass();
+    });
+  </script>
+</body>
+</html>

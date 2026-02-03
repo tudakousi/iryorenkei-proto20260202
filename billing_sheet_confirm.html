@@ -1,0 +1,148 @@
+<!-- 算定表を見る画面（事業所）＝看護師入力の反映 -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>算定表確認 - 医療連携システム</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    .billing-view-wrap { overflow-x: auto; }
+    .billing-view-table { min-width: 720px; table-layout: fixed; }
+    .billing-view-table th, .billing-view-table td { vertical-align: middle; }
+    .col-user { width: 120px; min-width: 120px; position: sticky; left: 0; background: #fff; z-index: 2; border-right: 2px solid #dee2e6; }
+    .billing-view-table thead th.col-user { background: #f8f9fa; }
+    .billing-view-table tbody tr:nth-child(even) .col-user { background: #f8f9fa; }
+    .col-date { width: 48px; min-width: 48px; text-align: center; }
+    .col-date-2 { width: 96px; min-width: 96px; } /* 2人日は2列 */
+    .visit-num { font-weight: 600; color: #0d6efd; }
+    .billing-view-table .thead-date { font-size: 0.85rem; }
+    .billing-view-table .thead-dow { font-size: 0.75rem; color: #6c757d; }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#" id="menuLink"><i class="bi bi-heart-pulse me-2"></i>医療連携システム</a>
+      <span class="navbar-text ms-auto text-white" id="navbarRole"></span>
+      <a class="btn btn-outline-light btn-sm ms-2" href="login.html"><i class="bi bi-box-arrow-right me-1"></i>ログアウト</a>
+    </div>
+  </nav>
+  <div class="container-fluid mt-3">
+    <div class="row">
+      <div class="col-md-2 border-end bg-light d-none d-md-block">
+        <div class="list-group list-group-flush border-0" id="sidebarMenu"></div>
+      </div>
+      <div class="col-md-10">
+        <h1 class="h4 mb-3"><i class="bi bi-table text-primary me-2"></i>算定表を確認する（事業所）</h1>
+        <p class="text-muted small mb-2">看護師が入力した算定が反映されます。その日1人出たら1列・2人出たら2列（最大2人）。左は当事業所の利用者名で、<strong>訪問した順</strong>に1〜8が入ります（上から8人ではなく行った順）。</p>
+        <div class="mb-2">
+          <label class="form-label small mb-0">対象月</label>
+          <input type="month" class="form-control form-control-sm w-auto d-inline-block" value="2025-01">
+        </div>
+        <div class="billing-view-wrap">
+          <table class="table table-bordered table-sm billing-view-table">
+            <thead class="table-light thead-date">
+              <tr>
+                <th class="col-user">日付</th>
+                <th colspan="2" class="col-date-2 text-center">1/1</th>
+                <th class="col-date">1/2</th>
+                <th class="col-date">1/3</th>
+                <th class="col-date">1/4</th>
+                <th class="col-date">1/5</th>
+                <th class="col-date">1/6</th>
+              </tr>
+              <tr class="thead-dow">
+                <th class="col-user">曜日</th>
+                <th colspan="2" class="text-center">木</th>
+                <th>金</th>
+                <th>土</th>
+                <th>日</th>
+                <th>月</th>
+                <th>火</th>
+              </tr>
+              <tr>
+                <th class="col-user">看護師派遣人数</th>
+                <th colspan="2" class="col-date-2 text-center">2</th>
+                <th class="col-date">1</th>
+                <th class="col-date">1</th>
+                <th class="col-date">0</th>
+                <th class="col-date">1</th>
+                <th class="col-date">1</th>
+              </tr>
+              <tr>
+                <th class="col-user">担当者名</th>
+                <th class="col-date">田中</th>
+                <th class="col-date">佐藤</th>
+                <th class="col-date">田中</th>
+                <th class="col-date">鈴木</th>
+                <th class="col-date">—</th>
+                <th class="col-date">田中</th>
+                <th class="col-date">佐藤</th>
+              </tr>
+              <tr>
+                <th class="col-user">利用者名</th>
+                <th class="col-date">合計</th>
+                <th class="col-date">合計</th>
+                <th class="col-date">合計</th>
+                <th class="col-date">合計</th>
+                <th class="col-date">合計</th>
+                <th class="col-date">合計</th>
+                <th class="col-date">合計</th>
+              </tr>
+              <tr>
+                <th class="col-user"></th>
+                <th class="col-date">8</th>
+                <th class="col-date">8</th>
+                <th class="col-date">5</th>
+                <th class="col-date">0</th>
+                <th class="col-date">0</th>
+                <th class="col-date">4</th>
+                <th class="col-date">4</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- 左列は利用者名。訪問した行に1を表示（同じ人は2人で見ないので、1日の2列で同じ行に1は入らない） -->
+              <tr><td class="col-user">青木 あおい</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">伊藤 いとう</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">上田 うえだ</td><td class="col-date visit-num text-center">1</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">江藤 えとう</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">大野 おおの</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td class="col-date visit-num text-center">1</td></tr>
+              <tr><td class="col-user">加藤 かとう</td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">木村 きむら</td><td></td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">佐藤 花子</td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td><td class="col-date visit-num text-center">1</td></tr>
+              <tr><td class="col-user">鈴木 一郎</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">高橋 たかはし</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">田村 たむら</td><td></td><td class="col-date visit-num text-center">1</td><td class="col-date visit-num text-center">1</td><td></td><td></td><td class="col-date visit-num text-center">1</td><td></td></tr>
+              <tr><td class="col-user">中村 なかむら</td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">山田 太郎</td><td class="col-date visit-num text-center">1</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td class="col-date visit-num text-center">1</td></tr>
+              <tr><td class="col-user">山本 やまもと</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td></tr>
+              <tr><td class="col-user">吉田 よしだ</td><td class="col-date visit-num text-center">1</td><td></td><td class="col-date visit-num text-center">1</td><td></td><td class="col-date visit-num text-center">1</td><td class="col-date visit-num text-center">1</td><td></td></tr>
+              <tr><td class="col-user">渡辺 わたなべ</td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td></td><td></td><td class="col-date visit-num text-center">1</td></tr>
+              <tr><td class="col-user">松本 まつもと</td><td class="col-date visit-num text-center">1</td><td></td><td></td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td></tr>
+              <tr><td class="col-user">井上 いのうえ</td><td></td><td></td><td></td><td></td><td class="col-date visit-num text-center">1</td><td></td><td></td></tr>
+              <tr><td class="col-user">石川 いしかわ</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert alert-info py-2 small mt-3 mb-0">
+          <i class="bi bi-info-circle me-1"></i>左は当事業所の利用者名です。訪問した利用者の行に<strong>1</strong>が入ります。1が立つのは<strong>1列あたり8人まで</strong>（2人出勤の日は2列で最大16人まで）。同じ人を2人で見ることはないため、1日の2列で同じ行に1は入りません。
+        </div>
+        <div class="card mt-3">
+          <div class="card-header"><i class="bi bi-chat-left-text me-2"></i>承認・差戻し</div>
+          <div class="card-body">
+            <p class="text-muted small mb-2">算定内容を確認し、問題なければ承認／修正が必要な場合は差戻しコメントを入れて送信します。</p>
+            <textarea class="form-control form-control-sm mb-2" rows="2" placeholder="差戻し時：誤りの内容・修正してほしい点"></textarea>
+            <button type="button" class="btn btn-success btn-sm me-1">承認</button>
+            <button type="button" class="btn btn-warning btn-sm">差戻しして送信</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="common.js"></script>
+  <script>renderCommonLayout();</script>
+</body>
+</html>

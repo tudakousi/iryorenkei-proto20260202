@@ -1,0 +1,75 @@
+<!-- 面談日を登録する画面 -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>面談日登録 - 医療連携システム</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#" id="menuLink"><i class="bi bi-heart-pulse me-2"></i>医療連携システム</a>
+      <span class="navbar-text ms-auto text-white" id="navbarRole"></span>
+      <a class="btn btn-outline-light btn-sm ms-2" href="login.html"><i class="bi bi-box-arrow-right me-1"></i>ログアウト</a>
+    </div>
+  </nav>
+  <div class="container-fluid mt-3">
+    <div class="row">
+      <div class="col-md-2 border-end bg-light">
+        <div class="list-group list-group-flush border-0" id="sidebarMenu"></div>
+      </div>
+      <div class="col-md-10">
+        <h1 class="h4 mb-3">面談日を登録する（Zoom面談など）</h1>
+        <form id="meetingForm">
+          <div class="row mb-3">
+            <div class="col-md-6">
+              <label class="form-label">利用者 <span class="text-danger">※</span></label>
+              <select class="form-select" name="user">
+                <option>山田 太郎</option>
+                <option>佐藤 花子</option>
+                <option>鈴木 一郎</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">面談日時 <span class="text-danger">※</span></label>
+              <input type="datetime-local" class="form-control" name="datetime" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">メモ</label>
+            <textarea class="form-control" rows="2" placeholder="ZoomURL・参加者など"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">登録</button>
+        </form>
+        <hr>
+        <h2 class="h6 mt-3">登録済み面談予定</h2>
+        <table class="table table-bordered table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>利用者</th>
+              <th>面談日時</th>
+              <th>メモ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>鈴木 一郎</td>
+              <td>2025/02/15 14:00</td>
+              <td>初回Zoom面談</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="common.js"></script>
+  <script>
+    renderCommonLayout();
+    document.getElementById('meetingForm').addEventListener('submit', function(e) { e.preventDefault(); alert('登録しました（ダミー）'); });
+  </script>
+</body>
+</html>
